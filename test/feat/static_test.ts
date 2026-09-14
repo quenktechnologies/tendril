@@ -105,5 +105,54 @@ describe('tendril', () => {
                 }
             });
         }
+
+        it("should resolve a dir's source path from the module's tags", async () => {
+            let key = 'tagged static dir';
+            await makeDir(`${STATIC_DIR}/tagged`);
+            await writeTextFile(`${STATIC_DIR}/tagged/index.html`, key);
+
+            app = await createApp({
+                id: '/',
+                app: {
+                    tags: { assetsDir: `${STATIC_DIR}/tagged` },
+                    routing: {
+                        dirs: {
+                            '/': '$assetsDir'
+                        }
+                    }
+                }
+            });
+
+            let res = await agent.get('index.html');
+            expect(res.status).toBe(200);
+            expect(res.data).toBe(key);
+        });
+
+        it("should use a dir's source path as specified when the tag is not found", async () => {
+            let key = 'unresolved static dir';
+            await makeDir(`${STATIC_DIR}/plain`);
+            await writeTextFile(`${STATIC_DIR}/plain/index.html`, key);
+
+            app = await createApp({
+                id: '/',
+                app: {
+                    routing: {
+                        dirs: {
+                            '/': `${STATIC_DIR}/plain`,
+                            '/missing': '$notATag'
+                        }
+                    }
+                }
+            });
+
+            // The known dir still serves; the unresolved "$notATag" source is
+            // used verbatim and simply has nothing to serve.
+            let res = await agent.get('index.html');
+            expect(res.status).toBe(200);
+            expect(res.data).toBe(key);
+
+            res = await agent.get('missing/index.html');
+            expect(res.status).toBe(404);
+        });
     });
 });

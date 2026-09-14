@@ -6,6 +6,7 @@ import { map } from '@quenk/noni/lib/data/record';
 import { isString } from '@quenk/noni/lib/data/type';
 
 import { ModuleInfo } from '../module';
+import { resolveRoutePath } from '../common/routing';
 import { BaseStartupTask } from '.';
 
 /**
@@ -34,6 +35,10 @@ import { BaseStartupTask } from '.';
  * middleware and is optional. The source for a mapping can be a string
  * specifying the local path, an object with path and options, or an array
  * combining the two.
+ *
+ * A source path may also reference one of the module's tags by prefixing it
+ * with a "$" (see resolveRoutePath). The resolved value is then treated as
+ * the local path.
  */
 export class StaticDirSupportTask extends BaseStartupTask {
     name = 'static-dir-support';
@@ -43,9 +48,10 @@ export class StaticDirSupportTask extends BaseStartupTask {
             let confs = Array.isArray(conf) ? conf : [conf];
             return confs.map(conf => {
                 conf = isString(conf) ? { path: conf } : conf;
-                return isAbsolute(conf.path)
-                    ? conf
-                    : { ...conf, path: join(process.cwd(), conf.path) };
+                let path = resolveRoutePath(mod.tags, conf.path);
+                return isAbsolute(path)
+                    ? { ...conf, path }
+                    : { ...conf, path: join(process.cwd(), path) };
             });
         });
 
