@@ -127,17 +127,38 @@ export class Ok extends Response {
 }
 
 /**
+ * RedirectConf provides additional configuration for a Redirect response.
+ */
+export interface RedirectConf {
+    /**
+     * code is the HTTP status code to redirect with.
+     */
+    code: Status;
+}
+
+/**
+ * RedirectOptions is either the HTTP status code to redirect with or a
+ * RedirectConf providing it along with additional configuration.
+ */
+export type RedirectOptions = Status | RedirectConf;
+
+/**
  * Redirect action.
  *
  * The url may reference a tag on the handling module (see resolveRoutePath),
  * resolved when the response is sent.
  */
 export class Redirect extends Response {
+    public status: Status;
+
     constructor(
         public url: string,
-        public status: Status
+        options: RedirectOptions
     ) {
         super();
+
+        this.status =
+            typeof options === 'number' ? options : options.code;
     }
 
     async send(ctx: RequestContext) {
@@ -227,12 +248,11 @@ export const ok = (body?: BodyValue) => new Ok(body);
  * redirect the client to a new resource.
  *
  * @param url         - The URL to redirect to.
- * @param code        - The HTTP status code to redirect with.
- * @param abort       - Flag indicating whether the response filter chain should
- *                      be terminated or not.
+ * @param options     - The HTTP status code to redirect with, or a
+ *                      RedirectConf providing it.
  */
-export const redirect = (url: string, code: number = 301) =>
-    new Redirect(url, code);
+export const redirect = (url: string, options: RedirectOptions = 301) =>
+    new Redirect(url, options);
 
 /**
  * statuses maps status codes to the Response function used to construct the

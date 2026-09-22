@@ -708,6 +708,51 @@ describe('tendril', () => {
             expect(res.headers.location).toEqual('$loginUrl');
         });
 
+        it('should redirect using a status code number', async () => {
+            app = await createApp({
+                id: '/',
+                app: {
+                    routing: {
+                        routes: () => [
+                            {
+                                method: 'get',
+                                path: '/',
+                                tags: {},
+                                handler: async () => redirect('/login', 302)
+                            }
+                        ]
+                    }
+                }
+            });
+
+            let res = await agent.get('/', { maxRedirects: 0 });
+            expect(res.status).toEqual(302);
+            expect(res.headers.location).toEqual('/login');
+        });
+
+        it('should redirect using a RedirectConf', async () => {
+            app = await createApp({
+                id: '/',
+                app: {
+                    routing: {
+                        routes: () => [
+                            {
+                                method: 'get',
+                                path: '/',
+                                tags: {},
+                                handler: async () =>
+                                    redirect('/login', { code: 303 })
+                            }
+                        ]
+                    }
+                }
+            });
+
+            let res = await agent.get('/', { maxRedirects: 0 });
+            expect(res.status).toEqual(303);
+            expect(res.headers.location).toEqual('/login');
+        });
+
         it('should merge @Tags from a decorated class and method into a route', async () => {
             @Tags({ area: 'admin' })
             @Module({ id: '/' })
