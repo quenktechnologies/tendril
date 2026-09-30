@@ -1,14 +1,18 @@
 /**
  * The cookie module provides APIs for storing cookie data.
  *
- * Enable cookie parsing by setting "app.parses.cookie.enable" to true.
+ * Enable cookie parsing by setting "app.parsers.cookie.enable" to true.
+ *
+ * Only signed cookies are read and written, unsigned or tampered cookies sent
+ * by the client are ignored. Signing requires the cookie parser to be enabled
+ * with a secret (see CookieSupportTask).
  */
 
 /** imports */
 
 import * as express from 'express';
 
-import { fromNullable, Maybe } from '@quenk/noni/lib/data/maybe';
+import { Maybe, just, nothing } from '@quenk/noni/lib/data/maybe';
 import { Record } from '@quenk/noni/lib/data/record';
 
 /**
@@ -49,19 +53,25 @@ export interface CookieManager {
  * CookieStorage wraps around the express cookie APIs to provide a single point
  * to read and update cookies.
  *
- * Only signed cookies are supported.
+ * Only signed cookies are supported: data should be the verified signed
+ * cookies of the request and all cookies set are signed.
  */
 export class CookieStorage {
     constructor(
-        public data: Record<CookieValue>,
+        public data: Record<CookieValue | false>,
         public manager: CookieManager
     ) {}
 
     /**
      * get the value of a cookie if it exists.
+     *
+     * The cookie parser sets cookies that failed signature verification to
+     * false, these are treated as if they do not exist.
      */
     get(key: CookieName): Maybe<CookieValue> {
-        return fromNullable(this.data[key]);
+        let value = this.data[key];
+
+        return typeof value === 'string' ? just(value) : nothing();
     }
 
     /**
@@ -82,9 +92,11 @@ export class CookieStorage {
 
     /**
      * set a cookie.
+     *
+     * The cookie is always signed regardless of the options given.
      */
     set(key: CookieName, value: CookieValue, opts: express.CookieOptions = {}) {
-        this.manager.cookie(key, value, opts);
+        this.manager.cookie(key, value, { ...opts, signed: true });
 
         return this;
     }

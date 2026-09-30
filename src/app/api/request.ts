@@ -138,6 +138,8 @@ export interface RequestMessage {
 
     /**
      * cookies sent with the request if the cookie parser is enabled.
+     *
+     * Only signed cookies that pass verification are available.
      */
     cookies: CookieStorage;
 
@@ -230,7 +232,7 @@ export const mkRequestMessage = (
         <Record<string>>req.query,
         req.body,
         user,
-        new CookieStorage(req.cookies, res),
+        new CookieStorage(req.signedCookies ?? {}, res),
         req.hostname,
         req.ip || '',
         req.protocol,

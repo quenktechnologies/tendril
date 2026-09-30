@@ -54,6 +54,45 @@ describe('request', () => {
 
             assert((<Type>msg.values).mode).equal('test');
         });
+
+        it('should only provide signed cookies', () => {
+            let request = <Type>{
+                method: 'GET',
+                path: '/',
+                url: '/',
+                params: {},
+                query: {},
+                body: undefined,
+                cookies: { unsigned: 'foo' },
+                signedCookies: { signed: 'bar' },
+                hostname: 'localhost',
+                ip: '127.0.0.1',
+                protocol: 'http'
+            };
+
+            let msg = mkRequestMessage(request, <Type>{});
+
+            assert(msg.cookies.get('unsigned').isNothing()).true();
+            assert(msg.cookies.get('signed').get()).equal('bar');
+        });
+
+        it('should provide no cookies when the cookie parser is disabled', () => {
+            let request = <Type>{
+                method: 'GET',
+                path: '/',
+                url: '/',
+                params: {},
+                query: {},
+                body: undefined,
+                hostname: 'localhost',
+                ip: '127.0.0.1',
+                protocol: 'http'
+            };
+
+            let msg = mkRequestMessage(request, <Type>{});
+
+            assert(msg.cookies.exists('value')).false();
+        });
     });
 
     describe('GetParam', () => {
