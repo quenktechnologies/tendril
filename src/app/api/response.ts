@@ -169,12 +169,30 @@ export class Redirect extends Response {
 }
 
 /**
+ * INTERNAL_SERVER_ERROR_MESSAGE is the generic body sent to clients in place
+ * of the details of an internal error.
+ */
+export const INTERNAL_SERVER_ERROR_MESSAGE = 'Internal Server Error!';
+
+/**
  * InternalServerError response.
+ *
+ * The body is treated as the error details and is only logged, never sent to
+ * the client, to avoid leaking internal information. Clients receive
+ * INTERNAL_SERVER_ERROR_MESSAGE instead.
  */
 export class InternalServerError extends Response {
     status = INTERNAL_SERVER_ERROR;
 
-    //TODO: emit internal error event, allow error logging etc.
+    getBody(): BodyValue {
+        return INTERNAL_SERVER_ERROR_MESSAGE;
+    }
+
+    async send(ctx: RequestContext) {
+        if (this.body !== undefined) ctx.app.log.error(this.body);
+
+        return super.send(ctx);
+    }
 }
 
 /**
@@ -210,10 +228,10 @@ export const created = (body?: BodyValue) => new Created(body);
 export const unauthorized = (body?: BodyValue) => new Unauthorized(body);
 
 /**
- * internalError sends the "INTERNAL SERVER ERROR" status and can optionally log
- * the error to console.
+ * internalError sends the "INTERNAL SERVER ERROR" status with a generic body,
+ * logging the error details via the app log.
  *
- * @param body        - Serializable data to be used as the response body.
+ * @param body        - The error details to log, not sent to the client.
  */
 export const internalError = (body?: BodyValue) =>
     new InternalServerError(body);

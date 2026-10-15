@@ -142,8 +142,8 @@ const routeDecorator =
  *   `status`.
  * - any other value, sent as the body at `status`.
  *
- * If the wrapped function throws or its Promise rejects, a 500 is sent with
- * the error as the body.
+ * If the wrapped function throws or its Promise rejects, the error is logged
+ * and a 500 is sent with a generic body.
  */
 const dispatchHandler = (
     instance: unknown,

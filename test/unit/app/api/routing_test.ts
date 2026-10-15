@@ -24,7 +24,8 @@ import {
     CREATED,
     NOT_FOUND,
     CONFLICT,
-    INTERNAL_SERVER_ERROR
+    INTERNAL_SERVER_ERROR,
+    INTERNAL_SERVER_ERROR_MESSAGE
 } from '../../../../lib/app/api/response';
 
 const noop = async (_ctx: RequestContext): Promise<Response> => ok();
@@ -328,11 +329,29 @@ describe('routing', () => {
         it('sends 500 when the handler rejects', async () => {
             let res = await run('/reject');
             expect(res.status).toBe(INTERNAL_SERVER_ERROR);
+            expect(res.getBody()).toBe(INTERNAL_SERVER_ERROR_MESSAGE);
         });
 
         it('sends 500 when the handler throws synchronously', async () => {
             let res = await run('/throw');
             expect(res.status).toBe(INTERNAL_SERVER_ERROR);
+            expect(res.getBody()).toBe(INTERNAL_SERVER_ERROR_MESSAGE);
+        });
+
+        it('logs the error instead of sending it to the client', async () => {
+            let res = await run('/reject');
+            let sent: unknown[] = [];
+            let response = <Type>{
+                status: () => response,
+                send: (body: unknown) => sent.push(body),
+                end: () => {}
+            };
+            let error = jest.fn();
+
+            await res.send(<Type>{ app: { log: { error } }, framework: { response } });
+
+            expect(error).toHaveBeenCalledWith(new Error('boom'));
+            expect(sent).toEqual([INTERNAL_SERVER_ERROR_MESSAGE]);
         });
     });
 
