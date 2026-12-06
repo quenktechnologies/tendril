@@ -11,6 +11,7 @@ import { Handler, RequestContext } from '../../lib/app/api/request';
 import { Get } from '../../lib/app/api/routing';
 import { Module } from '../../lib/app/api/module';
 import { Tags } from '../../lib/app/api/tag';
+import { Before } from '../../lib/app/api/filter';
 import { App } from '../../lib/app';
 import { createApp } from './fixtures/app';
 import { TEST_BASE_URL } from './fixtures/port';
@@ -769,6 +770,70 @@ describe('tendril', () => {
             let res = await agent.get('/');
             expect(res.status).toEqual(200);
             expect(res.data).toEqual({ area: 'admin', role: 'owner' });
+        });
+
+        it('should execute @Before filters in order before the handler', async () => {
+            let order: string[] = [];
+
+            @Module({ id: '/' })
+            class Controller {
+                @Get('/', {
+                    filters: [
+                        async () => {
+                            order.push('route');
+                        }
+                    ]
+                })
+                @Before(async () => {
+                    order.push('a');
+                })
+                @Before(
+                    async () => {
+                        order.push('b');
+                    },
+                    async () => {
+                        order.push('c');
+                    }
+                )
+                async index() {
+                    order.push('handler');
+                    return ok();
+                }
+            }
+
+            app = await createApp(fromMetadata(new Controller()));
+
+            let res = await agent.get('/');
+            expect(res.status).toEqual(200);
+            expect(order).toEqual(['route', 'a', 'b', 'c', 'handler']);
+        });
+
+        it('should abort the chain when a @Before filter responds', async () => {
+            let called = false;
+
+            @Module({ id: '/' })
+            class Controller {
+                @Get('/')
+                @Before(async () => badRequest())
+                async index() {
+                    called = true;
+                    return ok();
+                }
+
+                @Get('/other')
+                async other() {
+                    return ok();
+                }
+            }
+
+            app = await createApp(fromMetadata(new Controller()));
+
+            let res = await agent.get('/');
+            expect(res.status).toEqual(400);
+            expect(called).toBe(false);
+
+            let other = await agent.get('/other');
+            expect(other.status).toEqual(200);
         });
 
         it('should allow route level middleware', async () => {

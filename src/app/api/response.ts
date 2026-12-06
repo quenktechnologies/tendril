@@ -127,6 +127,18 @@ export class Ok extends Response {
 }
 
 /**
+ * Reply is a generic response that sends an arbitrary status code.
+ */
+export class Reply extends Response {
+    constructor(
+        public status: Status,
+        body?: BodyValue
+    ) {
+        super(body);
+    }
+}
+
+/**
  * RedirectConf provides additional configuration for a Redirect response.
  */
 export interface RedirectConf {
@@ -261,6 +273,17 @@ export const notFound = (body?: BodyValue) => new NotFound(body);
  * @param body        - Serializable data to be used as the response body.
  */
 export const ok = (body?: BodyValue) => new Ok(body);
+
+/**
+ * reply sends the given status code to the client with optional body.
+ *
+ * Unlike fromStatusCode, any status code is sent as is.
+ *
+ * @param status      - The HTTP status code to send.
+ * @param body        - Serializable data to be used as the response body.
+ */
+export const reply = (status: Status, body?: BodyValue) =>
+    new Reply(status, body);
 
 /**
  * redirect the client to a new resource.
